@@ -3,42 +3,58 @@
 
 <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GW2 WB Notifier</title>
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="stylesheet" href="/css/estilos.css" />
 </head>
 
 <body>
-    <h2>GW2 Select World Bosses and Timers</h2>
+    <h2>GW2 World Bosses and Timers</h2>
+    <button id="toggleFiltros" class="toggle-filtros">
+        ☰ Search & Filters
+        <span id="flechaFiltros">▼</span>
+    </button>
     <div>
-        <div class="buscador-container">
-            <label for="buscarBoss">🔎 Search boss:</label>
-            <input type="text" id="buscarBoss" placeholder="Type a boss name..." autocomplete="off" />
-            <button type="button" id="btn-limpiar-busqueda">✖ Clear</button>
-        </div>
-        <div class="button-container">
-            <label for="filtroExpansion">Expansion:</label>
-            <select id="filtroExpansion">
-                <option value="all">All</option>
-                <option value="Core">Core</option>
-                <option value="fractalIncursion">Fractal Incursion</option>
-                <option value="IBS">IBS</option>
-                <option value="JW">JW</option>
-                <option value="VoE">VoE</option>
-            </select>
-            <label for="minutosAviso">⏰ Notify before: </label>
-            <span style="display: flex; align-items: center; gap: 4px;">
-                <input type="number" id="minutosAviso" min="1" max="59" value="10" />
-                <span>min</span>
-            </span>
-            <button type="button" id="btn-borrar">🧹 Clear all selected bosses</button>
-            <button type="button" id="btn-borrar-total">🗑️ Reset all settings</button>
-            <button type="button" id="btn-destacar">🌟 Highlight upcoming bosses</button>
+        <div id="contenidoFiltros">
+            <div class="buscador-container">
+                <label for="buscarBoss">🔎 Search boss:</label>
+                <input type="text" id="buscarBoss" placeholder="Type a boss name..." autocomplete="off" />
+                <button type="button" id="btn-limpiar-busqueda" title="Clear search">✖ Clear</button>
+            </div>
+            <div class="button-container">
+                <label for="filtroExpansion">Expansion:</label>
+                <select id="filtroExpansion">
+                    <option value="all">All</option>
+                    <option value="Core">Core</option>
+                    <option value="fractalIncursion">Fractal Incursion</option>
+                    <option value="IBS">IBS</option>
+                    <option value="JW">JW</option>
+                    <option value="VoE">VoE</option>
+                </select>
+                <label for="minutosAviso">⏰ Notify before: </label>
+                <span style="display: flex; align-items: center; gap: 4px;">
+                    <input type="number" id="minutosAviso" min="1" max="59" value="10" />
+                    <span>min</span>
+                </span>
+                <button type="button" id="btn-borrar">🧹 Clear all selected bosses</button>
+                <button type="button" id="btn-borrar-total">🗑️ Reset all settings</button>
+                <button type="button" id="btn-destacar">🌟 Highlight upcoming bosses</button>
+                <button type="button" id="btn-collapse">📁 Expand all</button>
+            </div>
         </div>
         <div class="jefe-grid" id="checkbox-container">Loading bosses...</div><br />
     </div>
 
     <script>
+        const estilos = getComputedStyle(document.documentElement);
+        const coloresExpansiones = {
+            Core: estilos.getPropertyValue('--color-core').trim(),
+            VoE: estilos.getPropertyValue('--color-voe').trim(),
+            JW: estilos.getPropertyValue('--color-jw').trim(),
+            IBS: estilos.getPropertyValue('--color-ibs').trim(),
+            fractalIncursion: estilos.getPropertyValue('--color-fractal-incursion').trim()
+        };
         const checkboxContainer = document.getElementById('checkbox-container');
         const minutosAvisoInput = document.getElementById('minutosAviso');
         const filtroExpansion = document.getElementById("filtroExpansion");
@@ -65,6 +81,48 @@
                 buscarBossInput.value = '';
                 cargarJefes();
             });
+
+        const btnCollapse = document.getElementById('btn-collapse');
+
+        function actualizarBotonCollapse() {
+            const bosses = [...document.querySelectorAll('.jefe-container')];
+            const algunoAbierto = bosses.some(details => details.open);
+            if (algunoAbierto) {
+                btnCollapse.textContent = '📂 Collapse all';
+                btnCollapse.title = 'Collapse all bosses';
+            } else {
+                btnCollapse.textContent = '📁 Expand all';
+                btnCollapse.title = 'Expand all bosses';
+            }
+        }
+
+        // Alternar abrir y cerrar todos
+        btnCollapse.addEventListener('click', () => {
+            const bosses = document.querySelectorAll('.jefe-container');
+            const algunoAbierto = [...bosses].some(details => details.open);
+            bosses.forEach(details => {
+                details.open = !algunoAbierto;
+            });
+            actualizarBotonCollapse();
+        });
+
+        // Detectar aperturas y cierres manuales
+        checkboxContainer.addEventListener('toggle', event => {
+            if (event.target.matches('.jefe-container')) {
+                actualizarBotonCollapse();
+            }
+        }, true);
+
+        // Toggle filtros
+        const toggleFiltros = document.getElementById("toggleFiltros");
+        const contenidoFiltros = document.getElementById("contenidoFiltros");
+        const flechaFiltros = document.getElementById("flechaFiltros");
+
+        toggleFiltros.addEventListener("click", () => {
+            contenidoFiltros.classList.toggle("abierto");
+            const abierto = contenidoFiltros.classList.contains("abierto");
+            flechaFiltros.textContent = abierto ? "▲" : "▼";
+        });
 
         async function cargarConfiguracion() {
             try {
@@ -109,6 +167,7 @@
             try {
                 const res = await fetch('/api/jefes');
                 const jefes = await res.json();
+
                 checkboxContainer.innerHTML = '';
                 checkboxes = [];
 
@@ -126,18 +185,36 @@
                     return coincideExpansion && coincideNombre;
                 });
 
-                jefesFiltrados.forEach(jefe => {
-                    const div = document.createElement('div');
-                    div.classList.add('jefe-container');
-                    div.dataset.jefe = jefe.nombre;
+                jefesFiltrados.forEach((jefe, index) => {
 
-                    const titulo = document.createElement('strong');
-                    titulo.textContent = jefe.nombre;
-                    div.appendChild(titulo);
-                    div.appendChild(document.createElement('br'));
+                    // Contenedor desplegable del boss
+                    const details = document.createElement('details');
+                    details.classList.add('jefe-container');
+                    details.dataset.jefe = jefe.nombre;
+                    details.dataset.expansion = jefe.expansiones[0];
 
+                    // Cerrado por defecto
+                    details.open = false;
+
+                    // Titulo del boss
+                    const summary = document.createElement('summary');
+                    summary.classList.add('jefe-titulo');
+                    summary.textContent = jefe.nombre;
+
+                    details.appendChild(summary);
+
+                    // Asignar color segun expansion
+                    const expansion = jefe.expansiones[0];
+                    summary.style.color = coloresExpansiones[expansion] || '#ddd';
+
+                    // Contenedor del contenido desplegable
+                    const contenido = document.createElement('div');
+                    contenido.classList.add('jefe-contenido');
+
+                    // Crear horarios
                     jefe.horarios.forEach(hora => {
                         const id = `${jefe.nombre}-${hora}`;
+
                         const label = document.createElement('label');
                         label.htmlFor = id;
 
@@ -159,8 +236,8 @@
 
                         label.appendChild(input);
                         label.append(` ${hora}`);
-                        div.appendChild(label);
-                        div.appendChild(document.createElement('br'));
+                        contenido.appendChild(label);
+                        contenido.appendChild(document.createElement('br'));
                         checkboxes.push(input);
                     });
 
@@ -213,7 +290,7 @@
                         document.body.removeChild(textArea);
                     });
 
-                    div.appendChild(btnCopiar);
+                    contenido.appendChild(btnCopiar);
 
                     // Para borrar solo la seleccion de cada jefe
                     const btnBorrarJefe = document.createElement('button');
@@ -222,7 +299,7 @@
                     btnBorrarJefe.textContent = '🗑️ Clear';
                     btnBorrarJefe.addEventListener('click', () => {
                         // Desmarcar todos los checkboxes de este jefe
-                        div.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+                        details.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
                         delete seleccionGuardada[jefe.nombre];
                         localStorage.setItem(
                             'seleccionBossesHoras',
@@ -233,17 +310,18 @@
                         alert(`✅ Cleared boss: ${jefe.nombre}`);
                     });
 
-                    div.appendChild(document.createElement('br'));
-                    div.appendChild(btnBorrarJefe);
+                    contenido.appendChild(document.createElement('br'));
+                    contenido.appendChild(btnBorrarJefe);
 
-                    checkboxContainer.appendChild(div);
-                    // Linea vertical de separacion entre bosses
-                    if (jefesFiltrados.length > 1 &&
-                        jefesFiltrados.indexOf(jefe) < jefesFiltrados.length - 1) {
-                        checkboxContainer.appendChild(document.createElement('hr'));
-                    }
+                    // Añadir contenido al desplegable
+                    details.appendChild(contenido);
+
+                    // Añadir boss al contenedor principal
+                    checkboxContainer.appendChild(details);
                 });
 
+                actualizarColumnasGrid(jefesFiltrados.length);
+                actualizarBotonCollapse();
                 actualizarResaltadoBosses();
 
                 if (modoDestacadoActivo) {
@@ -271,7 +349,7 @@
         });
 
         const btnBorrarTotal = document.getElementById('btn-borrar-total');
-        btnBorrarTotal.title = "Clear the current selection of all bosses and sets notify before 10 minutes";
+        btnBorrarTotal.title = "Clear the current selection of all bosses and sets notify before to 10 minutes";
         btnBorrarTotal.addEventListener('click', () => {
             checkboxes.forEach(cb => cb.checked = false);
             // Restaurar filtros por defecto
@@ -293,6 +371,7 @@
         });
 
         let modoDestacadoActivo = false; // para saber si el modo highlight esta activo
+        let filtroHighlightActivo = false;
         const margenMin = -5; // minutos antes (si es negativo) de la hora actual
         const margenMax = 30; // minutos despues de la hora actual, no puede ser menor al margen minimo
 
@@ -325,74 +404,133 @@
 
         // Para destacar horas
         function aplicarDestacadoHoras() {
-            // Quitar resaltados anteriores por si acaso
+
+            // Quitar resaltados anteriores
             document.querySelectorAll('label.destacado')
                 .forEach(lbl => lbl.classList.remove('destacado'));
 
-            // Detectar si el margenMin es negativo (modo bidireccional)
             const modoBidireccional = margenMin < 0;
 
             const ahora = new Date();
             const minutosActuales = ahora.getHours() * 60 + ahora.getMinutes();
 
-            // Revisar todas las horas (labels)
-            document.querySelectorAll('.jefe-container label').forEach(label => {
+            // Revisar cada boss individualmente
+            document.querySelectorAll('.jefe-container').forEach(details => {
 
-                const hora = label.textContent.trim().match(/^\d{2}:\d{2}$/);
-                if (!hora) return;
+                let tieneHorarioDestacado = false;
 
-                const [h, m] = hora[0].split(':').map(Number);
-                const minutosEvento = h * 60 + m;
+                // Revisar todos los horarios de este boss
+                details.querySelectorAll('.jefe-contenido label').forEach(label => {
 
-                let diff = minutosEvento - minutosActuales;
+                    const input = label.querySelector('input[type="checkbox"]');
+                    if (!input) return;
 
-                if (modoBidireccional) {
-                    // Permite margenes negativos y positivos (±12h)
-                    if (diff > 720) diff -= 1440;
-                    if (diff < -720) diff += 1440;
-                } else {
-                    // Solo futuros (ajuste simple a 0–24h)
-                    if (diff < 0) diff += 1440; // si ya paso, cuenta como del dia siguiente
-                }
+                    const hora = input.value;
 
-                if (diff >= margenMin && diff <= margenMax) {
-                    label.classList.add('destacado');
-                }
+                    if (!/^\d{2}:\d{2}$/.test(hora)) return;
+
+                    const [h, m] = hora.split(':').map(Number);
+                    const minutosEvento = h * 60 + m;
+
+                    let diff = minutosEvento - minutosActuales;
+
+                    if (modoBidireccional) {
+                        // Permite margenes negativos y positivos (±12h)
+                        if (diff > 720) diff -= 1440;
+                        if (diff < -720) diff += 1440;
+                    } else {
+                        // Solo futuros (ajuste simple a 0–24h)
+                        if (diff < 0) diff += 1440; // si ya paso, cuenta como del dia siguiente
+                    }
+
+                    if (diff >= margenMin && diff <= margenMax) {
+
+                        label.classList.add('destacado');
+                        tieneHorarioDestacado = true;
+                    }
+                });
+
+                // Mostrar unicamente los bosses con horarios proximos
+                details.style.display = tieneHorarioDestacado ? '' : 'none';
+
+                // Abrir los bosses destacados
+                details.open = tieneHorarioDestacado;
             });
+
+            // Recalcular columnas despues de ocultar los bosses
+            actualizarColumnasGrid();
         }
 
         function destacarHorasProximas() {
             if (modoDestacadoActivo) {
-                document.querySelectorAll('label.destacado')
-                    .forEach(lbl => lbl.classList.remove('destacado'));
-                modoDestacadoActivo = false;
-
+                quitarDestacadoHoras();
             } else {
                 modoDestacadoActivo = true;
+                filtroHighlightActivo = true;
                 aplicarDestacadoHoras();
+                actualizarTextoBoton();
             }
-            actualizarTextoBoton();
         }
 
         function quitarDestacadoHoras() {
-            document.querySelectorAll('label.destacado')
-                .forEach(lbl => lbl.classList.remove('destacado'));
+
+            document.querySelectorAll('.jefe-container').forEach(details => {
+
+                // Quitar resaltados
+                details.querySelectorAll('label.destacado')
+                    .forEach(label => label.classList.remove('destacado'));
+
+                // Volver a mostrar todos los bosses
+                details.style.display = '';
+
+                // Cerrar desplegables
+                details.removeAttribute('open');
+            });
 
             modoDestacadoActivo = false;
+            filtroHighlightActivo = false;
+
             actualizarTextoBoton();
+
+            // Recalcular columnas despues de mostrar todos los bosses
+            actualizarColumnasGrid();
         }
 
         function actualizarResaltadoBosses() {
             document.querySelectorAll('.jefe-container').forEach(div => {
-                const titulo = div.querySelector('strong');
+                const titulo = div.querySelector('.jefe-titulo');
                 const nombre = div.dataset.jefe;
 
                 if (seleccionGuardada[nombre]?.length > 0) {
                     titulo.classList.add('boss-selected');
                 } else {
                     titulo.classList.remove('boss-selected');
+
+                    // Recuperar el color original de la expansion
+                    const expansion = div.dataset.expansion;
+                    titulo.style.color = coloresExpansiones[expansion] || '#ddd';
                 }
             });
+        }
+
+        function actualizarColumnasGrid() {
+
+            // Contar unicamente bosses visibles
+            const bossesVisibles = [...checkboxContainer.querySelectorAll('.jefe-container')]
+                .filter(boss => boss.style.display !== 'none');
+
+            const total = bossesVisibles.length;
+
+            if (total === 0) {
+                checkboxContainer.style.gridTemplateColumns = '';
+                return;
+            }
+
+            // Maximo 8 columnas
+            const filas = Math.ceil(total / 8);
+            const columnas = Math.ceil(total / filas);
+
+            checkboxContainer.style.gridTemplateColumns = `repeat(${columnas}, minmax(0, 250px))`;
         }
 
         function guardarEnServidor(seleccion, minutosAviso) {
