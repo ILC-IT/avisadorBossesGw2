@@ -1,6 +1,5 @@
 // server.js
 const express = require('express');
-const bodyParser = require('body-parser');
 const axios = require('axios');
 const path = require('path');
 const fs = require('fs');
@@ -10,8 +9,8 @@ const { PORT, MINUTOSAVISO, REPETIR, NTFY_TOPIC } = require('./config');
 const seleccionPath = path.join(__dirname, 'seleccion.json');
 
 // Middleware
-app.use(bodyParser.urlencoded({ extended: true }));
-app.use(bodyParser.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
 app.use(express.static('public'));
 
 let seleccionPorJefe = {};

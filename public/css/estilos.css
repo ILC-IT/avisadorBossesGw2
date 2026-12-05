@@ -231,8 +231,15 @@ h2 {
     display: none;
 }
 
+/* Portatiles y pantallas medianas-grande: 4 columnas */
+@media (min-width: 1401px) and (max-width: 1550px) {
+    .jefe-grid {
+        grid-template-columns: repeat(4, minmax(0, 250px)) !important;
+    }
+}
+
 /* Portatiles y pantallas medianas: 3 columnas */
-@media (min-width: 1001px) and (max-width: 1500px) {
+@media (min-width: 1001px) and (max-width: 1400px) {
     .jefe-grid {
         grid-template-columns: repeat(3, minmax(0, 250px)) !important;
     }
@@ -252,7 +259,7 @@ h2 {
     }
 }
 
-@media (max-width: 1300px) {
+@media (max-width: 1550px) {
 
     .button-container {
         display: grid;

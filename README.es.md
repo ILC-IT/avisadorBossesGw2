@@ -14,6 +14,14 @@ npm install
 ```bash
 node server.js
 ```
+
+> [!NOTE] 
+> Este proyecto está configurado y probado para funcionar con Node.js `v16.20.1` y npm `8.19.4`.
+> Si usas una versión superior de Node.js (v18 o superior) y quieres actualizar las dependencias a sus versiones más recientes compatibles con tu entorno, ejecuta:
+>   ```bash
+>   npm update
+>   ```
+
 - Añadido archivo `ecosystem.config.js` de configuración para PM2: 
   ```
   pm2 start ecosystem.config.js

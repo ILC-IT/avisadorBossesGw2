@@ -1,6 +1,6 @@
 module.exports = {
     apps: [{
-        name: 'AvisadorBossesGW2',
+        name: 'gw2-bosses-notifier',
         script: './server.js',
         watch: true,
         ignore_watch: [
